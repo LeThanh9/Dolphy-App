@@ -699,6 +699,9 @@ fun IRFlipperHome(navController: NavController) {
                     )
                 )
             }
+            item {
+                IrSpammerCard(categories!!)
+            }
             m3SegmentedItems(quickLinks) { index, count, link ->
                 M3SegmentedListItem(
                     index = index,
@@ -3441,6 +3444,151 @@ fun IRJammerScreen(navController: NavController? = null) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun IrSpammerCard(categories: List<String>) {
+    val context = LocalContext.current
+    var selectedCat by remember(categories) { mutableStateOf(categories.firstOrNull() ?: "") }
+    var isRunning by remember { mutableStateOf(false) }
+    var spamAll by remember { mutableStateOf(false) }
+    var delayMs by remember { mutableStateOf(200f) }
+    var sentCount by remember { mutableStateOf(0) }
+    var statusText by remember { mutableStateOf("Sẵn sàng (Flipper-IRDB)") }
+
+    DisposableEffect(Unit) {
+        onDispose { isRunning = false }
+    }
+
+    LaunchedEffect(isRunning, spamAll, selectedCat) {
+        if (!isRunning) return@LaunchedEffect
+        withContext(Dispatchers.IO) {
+            val index = IrRepository.getFlipperIndex(context)
+            val paths = if (spamAll) {
+                index.values.toList()
+            } else {
+                index.filterKeys { it.substringBefore('/') == selectedCat }.values.toList()
+            }
+            val powerRegex = Regex("^(power|power_on|power_off|pwr|on|off|mute)$", RegexOption.IGNORE_CASE)
+            val buttons = paths.asSequence()
+                .flatMap { IrRepository.loadButtons(context, it).asSequence() }
+                .filter { powerRegex.matches((it.name ?: "").trim()) }
+                .toList()
+
+            if (buttons.isEmpty()) {
+                statusText = "Không tìm thấy mã nguồn trong mục này"
+                isRunning = false
+                return@withContext
+            }
+
+            while (isRunning) {
+                for (btn in buttons) {
+                    if (!isRunning) break
+                    val ok = IrBackend.transmit(context, btn)
+                    if (ok) {
+                        sentCount++
+                        statusText = "Đang phát: ${btn.name ?: "IR"} (#$sentCount)"
+                    }
+                    delay(delayMs.toLong().coerceAtLeast(100L))
+                }
+            }
+        }
+    }
+
+    androidx.compose.material3.Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = androidx.compose.material3.CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        )
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = "IR Spammer (${if (isRunning) "ĐANG CHẠY" else "SẴN SÀNG"})",
+                style = MaterialTheme.typography.titleMedium,
+                color = if (isRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = statusText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Độ trễ an toàn: ${delayMs.toInt()} ms",
+                style = MaterialTheme.typography.labelMedium
+            )
+            androidx.compose.material3.Slider(
+                value = delayMs,
+                onValueChange = { delayMs = it },
+                valueRange = 100f..1000f,
+                steps = 8,
+                enabled = !isRunning
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                androidx.compose.material3.OutlinedButton(
+                    onClick = {
+                        if (categories.isNotEmpty()) {
+                            val next = (categories.indexOf(selectedCat) + 1) % categories.size
+                            selectedCat = categories[next]
+                        }
+                    },
+                    enabled = !isRunning,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(selectedCat.ifEmpty { "Danh mục" }, maxLines = 1)
+                }
+                androidx.compose.material3.Button(
+                    onClick = {
+                        spamAll = false
+                        sentCount = 0
+                        isRunning = true
+                    },
+                    enabled = !isRunning && selectedCat.isNotEmpty(),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Spam mục", maxLines = 1)
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                androidx.compose.material3.Button(
+                    onClick = {
+                        spamAll = true
+                        sentCount = 0
+                        isRunning = true
+                    },
+                    enabled = !isRunning,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Spam hết", maxLines = 1)
+                }
+                androidx.compose.material3.Button(
+                    onClick = {
+                        isRunning = false
+                        statusText = "Đã dừng (#$sentCount)"
+                    },
+                    enabled = isRunning,
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error
+                    ),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Dừng", maxLines = 1)
                 }
             }
         }
