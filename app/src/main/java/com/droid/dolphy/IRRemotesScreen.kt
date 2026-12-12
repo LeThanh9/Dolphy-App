@@ -3461,18 +3461,14 @@ private fun IrSpammerCard(categories: List<String>) {
     var sentCount by remember { mutableStateOf(0) }
     var statusText by remember { mutableStateOf("Sẵn sàng (Flipper-IRDB)") }
 
-    DisposableEffect(Unit) {
-        onDispose { isRunning = false }
-    }
-
     LaunchedEffect(isRunning, spamAll, selectedCat) {
         if (!isRunning) return@LaunchedEffect
         withContext(Dispatchers.IO) {
             val index = IrRepository.getFlipperIndex(context)
             val paths = if (spamAll) {
-                index.values.toList()
+                index.values.flatMap { it.values }
             } else {
-                index.filterKeys { it.substringBefore('/') == selectedCat }.values.toList()
+                index.filterKeys { it.substringBefore('/') == selectedCat }.values.flatMap { it.values }
             }
             val powerRegex = Regex("^(power|power_on|power_off|pwr|on|off|mute)$", RegexOption.IGNORE_CASE)
             val buttons = paths.asSequence()
