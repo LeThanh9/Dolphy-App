@@ -3500,14 +3500,26 @@ private fun IrSpammerCard(categories: List<String>) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 8.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(24.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
         colors = androidx.compose.material3.CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = Color.White.copy(alpha = 0.09f)
         )
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(
+            modifier = Modifier
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.16f),
+                            Color.White.copy(alpha = 0.04f)
+                        )
+                    )
+                )
+                .padding(18.dp)
+        ) {
             Text(
-                text = "IR Spammer (${if (isRunning) "ĐANG CHẠY" else "SẴN SÀNG"})",
+                text = "IR Spammer • Made by Khang (${if (isRunning) "ĐANG CHẠY" else "SẴN SÀNG"})",
                 style = MaterialTheme.typography.titleMedium,
                 color = if (isRunning) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
             )
