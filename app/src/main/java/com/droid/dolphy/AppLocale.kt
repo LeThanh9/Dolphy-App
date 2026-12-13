@@ -10,8 +10,12 @@ object AppLocale {
 
     fun wrap(context: Context): Context {
         val prefs = context.getSharedPreferences("DolphyPrefs", Context.MODE_PRIVATE)
-        val language = prefs.getString("app_language", "ru") ?: "ru"
-        val locale = Locale.forLanguageTag(if (language == "en") "en" else "ru")
+        val language = prefs.getString("app_language", "vi") ?: "vi"
+        val locale = Locale.forLanguageTag(when (language) {
+            "en" -> "en"
+            "ru" -> "ru"
+            else -> "vi"
+        })
         Locale.setDefault(locale)
 
         val config = Configuration(context.resources.configuration)

@@ -152,6 +152,7 @@ private fun SettingsScreenContent(spamViewModel: SpamViewModel, dolphyViewModel:
                     val performanceModeEnabled by spamViewModel.performanceModeEnabled.collectAsState()
                     val autoRadioEnabled by spamViewModel.autoRadioEnabled.collectAsState()
                     val languageOptions = listOf(
+                        "Tiếng Việt" to "vi",
                         stringResource(R.string.language_russian) to "ru",
                         "English" to "en",
                     )
